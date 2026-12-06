@@ -19,6 +19,7 @@ interface ControlDockProps {
   layers: LayerSettings;
   onToggleLayer: (key: keyof LayerSettings) => void;
   isImportedMode: boolean;
+  hideOnMobile?: boolean;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -30,6 +31,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   layers,
   onToggleLayer,
   isImportedMode,
+  hideOnMobile = false,
 }) => {
   const isDark = theme === 'dark';
 
@@ -62,27 +64,35 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
   if (isImportedMode) {
     return (
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-4">
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 justify-center px-3 sm:px-4 ${
+          hideOnMobile ? 'hidden md:flex' : 'flex'
+        }`}
+      >
         <div
-          className={`pointer-events-auto rounded-2xl border px-4 py-2.5 text-xs shadow-lg backdrop-blur-xl ${
+          className={`pointer-events-auto rounded-2xl border px-3.5 py-2 text-[11.5px] shadow-lg backdrop-blur-xl sm:px-4 sm:py-2.5 sm:text-xs ${
             isDark
-              ? 'border-white/12 bg-slate-900/78 text-slate-300'
-              : 'border-slate-200/90 bg-white/84 text-slate-600'
+              ? 'border-white/12 bg-slate-900/80 text-slate-300'
+              : 'border-slate-200/90 bg-white/86 text-slate-600'
           }`}
         >
-          正在浏览外部导入的 3D 模型 · 点击任意骨骼网格即可高亮与查看信息，左键旋转、滚轮缩放、右键平移
+          正在浏览外部 3D 模型 · 点击任意骨骼高亮，单指旋转、双指缩放平移
         </div>
       </div>
     );
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3.5 z-20 flex justify-center px-3 sm:bottom-4 sm:px-5">
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 justify-center px-3 sm:bottom-4 sm:px-5 ${
+        hideOnMobile ? 'hidden md:flex' : 'flex'
+      }`}
+    >
       <div
-        className={`pointer-events-auto flex w-full max-w-[920px] flex-col gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-2xl lg:flex-row lg:items-center lg:justify-between lg:gap-5 ${
+        className={`pointer-events-auto flex w-full max-w-[920px] flex-col gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-2xl sm:gap-3 sm:px-4 sm:py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5 ${
           isDark
-            ? 'border-white/12 bg-slate-900/80 text-slate-100 shadow-black/50'
-            : 'border-slate-200/90 bg-white/86 text-slate-800 shadow-slate-900/10'
+            ? 'border-white/12 bg-slate-900/82 text-slate-100 shadow-black/50'
+            : 'border-slate-200/90 bg-white/88 text-slate-800 shadow-slate-900/10'
         }`}
       >
         {/* Left: Posture Flexion Simulation */}
@@ -164,12 +174,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           }`}
         />
 
-        {/* Right: Layer & Perspective Controls */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Right: Layer & Perspective Controls (single horizontal touch strip on mobile) */}
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible">
           <button
             type="button"
             onClick={() => onToggleLayer('showLabels')}
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer ${toggleBtnClass(
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all active:scale-95 cursor-pointer ${toggleBtnClass(
               layers.showLabels,
               'sky',
             )}`}
@@ -181,7 +191,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           <button
             type="button"
             onClick={() => onToggleLayer('highlightDiscsAndJoints')}
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer ${toggleBtnClass(
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all active:scale-95 cursor-pointer ${toggleBtnClass(
               layers.highlightDiscsAndJoints,
               'cyan',
             )}`}
@@ -193,7 +203,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           <button
             type="button"
             onClick={() => onToggleLayer('showPainHotspots')}
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer ${toggleBtnClass(
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all active:scale-95 cursor-pointer ${toggleBtnClass(
               layers.showPainHotspots,
               'orange',
             )}`}
@@ -206,7 +216,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             type="button"
             onClick={() => onToggleLayer('pelvisTranslucent')}
             title="将骨盆设为半透明，无遮挡观察 L5 与 S1–S5 骶骨"
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer ${toggleBtnClass(
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all active:scale-95 cursor-pointer ${toggleBtnClass(
               layers.pelvisTranslucent,
               'violet',
             )}`}
@@ -219,7 +229,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             type="button"
             onClick={() => onToggleLayer('showThoracicExtension')}
             title="显示/隐藏上方 T11–T12 胸椎与浮肋过渡段"
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer ${toggleBtnClass(
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-all active:scale-95 cursor-pointer ${toggleBtnClass(
               layers.showThoracicExtension,
               'sky',
             )}`}

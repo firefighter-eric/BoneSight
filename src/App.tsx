@@ -27,7 +27,10 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
-  const [selectedId, setSelectedId] = useState<string | null>('L4');
+  // On mobile (< 768px), start unobstructed so the user sees the full 3D spine first
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? null : 'L4',
+  );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<CameraPreset | null>('reset');
   const [cameraGoal, setCameraGoal] = useState<CameraGoal | null>(null);
@@ -219,7 +222,7 @@ export default function App() {
 
   return (
     <div
-      className={`relative h-screen w-screen overflow-hidden select-none transition-colors duration-300 ${
+      className={`relative h-[100dvh] w-screen overflow-hidden select-none transition-colors duration-300 ${
         isDark ? 'dark bg-[#0b1220] text-slate-100' : 'bg-[#edf1f7] text-slate-800'
       }`}
       onDragOver={(e) => {
@@ -277,7 +280,17 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         sidebarOpen={sidebarOpen}
-        onToggleSidebar={() => setSidebarOpen((o) => !o)}
+        onToggleSidebar={() => {
+          setSidebarOpen((open) => {
+            const next = !open;
+            // On mobile, close bottom sheet if opening sidebar drawer to avoid overlap
+            if (next && typeof window !== 'undefined' && window.innerWidth < 768) {
+              setSelectedId(null);
+              setCustomMeshSelection(null);
+            }
+            return next;
+          });
+        }}
         importedModel={importedModel}
         onImportFile={handleImportFile}
         onClearImportedModel={handleClearImportedModel}
@@ -339,7 +352,7 @@ export default function App() {
         onSelectBone={handleSelectBone}
       />
 
-      {/* Bottom Posture & Layer Control Dock */}
+      {/* Bottom Posture & Layer Control Dock (hides cleanly on mobile while InfoCard bottom sheet is open) */}
       <ControlDock
         theme={theme}
         flexion={flexion}
@@ -352,6 +365,7 @@ export default function App() {
         layers={layers}
         onToggleLayer={handleToggleLayer}
         isImportedMode={!!importedModel}
+        hideOnMobile={!!(selectedStructure || customMeshSelection)}
       />
 
       {/* Subtle Open-License Anatomy Attribution */}

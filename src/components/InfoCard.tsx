@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   ChevronDown,
@@ -45,16 +45,26 @@ export const InfoCard: React.FC<InfoCardProps> = ({
   onSelectBone,
 }) => {
   const isDark = theme === 'dark';
+  // On mobile (< 768px), start in compact peek bar so the 3D bone stays front and center;
+  // tapping the sheet header or "详情" expands smoothly to full details.
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  // Reset mobile sheet to compact peek when switching to a newly clicked bone only if currently closed
+  useEffect(() => {
+    if (!structure && !customMesh) {
+      setMobileExpanded(false);
+    }
+  }, [structure, customMesh]);
 
   if (!structure && !customMesh) return null;
 
   if (customMesh && !structure) {
     return (
       <aside
-        className={`fixed right-4 top-[68px] z-20 w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl sm:right-5 ${
+        className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl md:inset-x-auto md:bottom-auto md:right-4 md:top-[112px] md:w-[300px] xl:right-5 xl:top-[68px] xl:w-[320px] ${
           isDark
-            ? 'border-white/12 bg-slate-900/82 text-slate-100'
-            : 'border-slate-200/90 bg-white/88 text-slate-800'
+            ? 'border-white/12 bg-slate-900/86 text-slate-100'
+            : 'border-slate-200/90 bg-white/90 text-slate-800'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -97,16 +107,34 @@ export const InfoCard: React.FC<InfoCardProps> = ({
 
   return (
     <aside
-      className={`fixed right-4 top-[68px] z-20 flex max-h-[calc(100vh-190px)] w-[336px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-2xl sm:right-5 ${
+      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-2xl transition-all duration-200 md:inset-x-auto md:bottom-auto md:right-4 md:top-[112px] md:max-h-[calc(100dvh-236px)] md:w-[300px] xl:right-5 xl:top-[68px] xl:max-h-[calc(100dvh-188px)] xl:w-[336px] ${
+        mobileExpanded ? 'max-h-[62dvh]' : 'max-h-[210px]'
+      } ${
         isDark
-          ? 'border-white/14 bg-slate-900/84 text-slate-100 shadow-black/50'
-          : 'border-slate-200/90 bg-white/88 text-slate-800 shadow-slate-900/10'
+          ? 'border-white/14 bg-slate-900/88 text-slate-100 shadow-black/50'
+          : 'border-slate-200/90 bg-white/92 text-slate-800 shadow-slate-900/12'
       }`}
     >
+      {/* Mobile Grabber Handle (tap to expand/collapse sheet) */}
+      <button
+        type="button"
+        onClick={() => setMobileExpanded((e) => !e)}
+        aria-label={mobileExpanded ? '收起骨骼详情' : '展开骨骼详情'}
+        className="flex w-full items-center justify-center pt-2 pb-1 md:hidden cursor-pointer"
+      >
+        <span
+          className={`h-1 w-10 rounded-full ${
+            isDark ? 'bg-white/25' : 'bg-slate-300'
+          }`}
+        />
+      </button>
+
       {/* Top Hero Header */}
       <div
-        className={`relative border-b px-4 pt-4 pb-3.5 ${
-          isDark ? 'border-white/10 bg-gradient-to-br from-sky-500/12 to-transparent' : 'border-slate-200/80 bg-gradient-to-br from-sky-50/90 to-transparent'
+        className={`relative border-b px-4 pt-1.5 pb-3 md:pt-4 md:pb-3.5 ${
+          isDark
+            ? 'border-white/10 bg-gradient-to-br from-sky-500/12 to-transparent'
+            : 'border-slate-200/80 bg-gradient-to-br from-sky-50/90 to-transparent'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -121,24 +149,51 @@ export const InfoCard: React.FC<InfoCardProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="关闭信息卡片"
-            className={`rounded-lg p-1 transition-colors cursor-pointer ${
-              isDark ? 'hover:bg-white/10 text-slate-400' : 'hover:bg-slate-200/70 text-slate-500'
-            }`}
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            {/* Mobile Expand / Collapse Button */}
+            <button
+              type="button"
+              onClick={() => setMobileExpanded((e) => !e)}
+              className={`inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors md:hidden cursor-pointer ${
+                isDark
+                  ? 'bg-white/10 text-sky-300 hover:bg-white/15'
+                  : 'bg-slate-100 text-sky-700 hover:bg-slate-200/80'
+              }`}
+            >
+              {mobileExpanded ? (
+                <>
+                  收起
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </>
+              ) : (
+                <>
+                  详情
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭信息卡片"
+              className={`rounded-lg p-1.5 transition-colors cursor-pointer ${
+                isDark ? 'hover:bg-white/10 text-slate-400' : 'hover:bg-slate-200/70 text-slate-500'
+              }`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Chinese Name + Pinyin Pronunciation Box */}
-        <div className="mt-2.5 flex items-end justify-between gap-2">
-          <div>
-            <h3 className="text-xl font-bold tracking-tight">{structure.nameZh}</h3>
+        <div className="mt-2 flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold tracking-tight md:text-xl">
+              {structure.nameZh}
+            </h3>
             <p
-              className={`mt-0.5 font-mono text-[13px] font-medium tracking-wide ${
+              className={`mt-0.5 truncate font-mono text-[12.5px] font-medium tracking-wide md:text-[13px] ${
                 isDark ? 'text-sky-300' : 'text-sky-700'
               }`}
             >
@@ -164,27 +219,34 @@ export const InfoCard: React.FC<InfoCardProps> = ({
         {/* Tricky Medical Character Pronunciation Pill */}
         {structure.keyPronunciation && (
           <div
-            className={`mt-2.5 flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] ${
+            className={`mt-2 flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] ${
               isDark
-                ? 'bg-amber-500/12 text-amber-200 border border-amber-400/25'
-                : 'bg-amber-50 text-amber-800 border border-amber-200/90'
+                ? 'border border-amber-400/25 bg-amber-500/12 text-amber-200'
+                : 'border border-amber-200/90 bg-amber-50 text-amber-800'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span className="font-medium">重点正音：{structure.keyPronunciation}</span>
+            <span className="truncate font-medium">重点正音：{structure.keyPronunciation}</span>
           </div>
         )}
 
-        {/* English & Latin */}
-        <div className={`mt-2.5 flex flex-col text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        {/* English & Latin (hidden in compact mobile peek, visible when expanded or on tablet/desktop) */}
+        <div
+          className={`mt-2 flex-col text-[11px] ${
+            mobileExpanded ? 'flex' : 'hidden md:flex'
+          } ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+        >
           <span className="font-medium">{structure.nameEn}</span>
           <span className="italic opacity-80">{structure.latin}</span>
         </div>
       </div>
 
-      {/* Scrollable Body */}
-      <div className="bonesight-scroll flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5 text-xs leading-relaxed">
-        {/* Location */}
+      {/* Scrollable Body (collapsed on mobile peek, always visible on tablet/desktop) */}
+      <div
+        className={`bonesight-scroll flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5 text-xs leading-relaxed ${
+          mobileExpanded ? 'block' : 'hidden md:block'
+        }`}
+      >
         <div>
           <div
             className={`mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${
@@ -197,7 +259,6 @@ export const InfoCard: React.FC<InfoCardProps> = ({
           <p className={isDark ? 'text-slate-200' : 'text-slate-700'}>{structure.location}</p>
         </div>
 
-        {/* Biomechanics & Function */}
         <div>
           <div
             className={`mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${
@@ -210,7 +271,6 @@ export const InfoCard: React.FC<InfoCardProps> = ({
           <p className={isDark ? 'text-slate-200' : 'text-slate-700'}>{structure.function}</p>
         </div>
 
-        {/* Key Landmarks */}
         <div>
           <div
             className={`mb-1.5 text-[11px] font-semibold uppercase tracking-wide ${
@@ -235,7 +295,6 @@ export const InfoCard: React.FC<InfoCardProps> = ({
           </div>
         </div>
 
-        {/* Clinical Note */}
         <div
           className={`rounded-xl border p-3 ${
             isDark
@@ -254,7 +313,7 @@ export const InfoCard: React.FC<InfoCardProps> = ({
       {/* Footer Adjacent Spine Segment Stepper */}
       {(prevId || nextId) && (
         <div
-          className={`grid grid-cols-2 gap-2 border-t px-3.5 py-2.5 ${
+          className={`grid grid-cols-2 gap-2 border-t px-3.5 py-2 ${
             isDark ? 'border-white/10 bg-slate-950/40' : 'border-slate-200/80 bg-slate-50/70'
           }`}
         >
@@ -262,11 +321,11 @@ export const InfoCard: React.FC<InfoCardProps> = ({
             type="button"
             disabled={!prevId}
             onClick={() => prevId && onSelectBone(prevId)}
-            className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-[11px] font-medium transition-all ${
+            className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-[11.5px] font-medium transition-all ${
               prevId
                 ? isDark
-                  ? 'border-white/12 bg-white/5 text-slate-200 hover:bg-white/12 cursor-pointer'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
+                  ? 'border-white/12 bg-white/5 text-slate-200 hover:bg-white/12 cursor-pointer active:scale-95'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer active:scale-95'
                 : 'border-transparent opacity-35 cursor-not-allowed'
             }`}
           >
@@ -278,11 +337,11 @@ export const InfoCard: React.FC<InfoCardProps> = ({
             type="button"
             disabled={!nextId}
             onClick={() => nextId && onSelectBone(nextId)}
-            className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-[11px] font-medium transition-all ${
+            className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-[11.5px] font-medium transition-all ${
               nextId
                 ? isDark
-                  ? 'border-white/12 bg-white/5 text-slate-200 hover:bg-white/12 cursor-pointer'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
+                  ? 'border-white/12 bg-white/5 text-slate-200 hover:bg-white/12 cursor-pointer active:scale-95'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer active:scale-95'
                 : 'border-transparent opacity-35 cursor-not-allowed'
             }`}
           >
