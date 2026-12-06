@@ -14,11 +14,12 @@ interface ScreenOverlayProps {
 interface PlacedMarker extends ProjectedMarker {
   pillX: number;
   pillY: number;
+  compact: boolean;
 }
 
 /**
  * Pure 2D SVG + HTML callout layer rendered strictly inside the open central viewport safe-zone.
- * Automatically separates vertically overlapping labels and draws delicate leader lines to exact 3D anchors.
+ * Automatically adapts to iPhone (compact code badges), iPad, and Desktop with anti-overlap relaxation.
  */
 export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
   markers,
@@ -35,56 +36,75 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const isPhone = vw < 640;
+    const isTablet = vw >= 640 && vw < 1280;
 
-    // Safe central viewport bounds so labels NEVER collide with TopBar, Sidebars, InfoCard, or ControlDock
-    const safeLeft = sidebarOpen && vw >= 768 ? 292 : 16;
-    const safeRight = infoCardOpen && vw >= 768 ? vw - 364 : vw - 16;
-    const safeTop = vw >= 1280 ? 78 : 114;
-    const safeBottom = vh - 118;
+    // Safe central viewport bounds per device class
+    const safeLeft = sidebarOpen && vw >= 1024 ? 292 : isPhone ? 10 : 18;
+    const safeRight =
+      infoCardOpen && vw >= 768
+        ? vw - (vw >= 1280 ? 364 : 324)
+        : isPhone
+          ? vw - 10
+          : vw - 18;
+    const safeTop = vw >= 1280 ? 78 : isPhone ? 108 : 116;
+    const safeBottom = isPhone
+      ? vh - (infoCardOpen ? 228 : 132)
+      : vh - (isTablet ? 142 : 118);
 
-    if (safeRight - safeLeft < 180) return [];
+    if (safeRight - safeLeft < 160 || safeBottom - safeTop < 120) return [];
 
     const centerX = (safeLeft + safeRight) * 0.5;
 
     const visibleItems = markers.filter(
       (m) =>
         m.visible &&
-        m.x >= safeLeft - 30 &&
-        m.x <= safeRight + 30 &&
-        m.y >= safeTop - 16 &&
-        m.y <= safeBottom + 16,
+        m.x >= safeLeft - 24 &&
+        m.x <= safeRight + 24 &&
+        m.y >= safeTop - 12 &&
+        m.y <= safeBottom + 12,
     );
 
     const leftGroup: PlacedMarker[] = [];
     const rightGroup: PlacedMarker[] = [];
 
     for (const m of visibleItems) {
-      // Decide left or right column based on anchor position relative to safe center
       const useLeft =
         m.kind === 'hotspot'
           ? m.severity !== 'primary'
           : m.x < centerX - 18 || m.relatedBoneId.startsWith('disc-');
 
-      const pillOffset = m.kind === 'hotspot' ? 76 : 56;
+      const pillOffset = isPhone
+        ? m.kind === 'hotspot'
+          ? 34
+          : 28
+        : m.kind === 'hotspot'
+          ? 74
+          : 54;
+
+      const leftReserve = isPhone ? 52 : 114;
+      const rightReserve = isPhone ? 52 : 124;
+
       const targetX = useLeft
-        ? Math.max(safeLeft + 108, Math.min(m.x - pillOffset, centerX - 36))
-        : Math.min(safeRight - 114, Math.max(m.x + pillOffset, centerX + 36));
+        ? Math.max(safeLeft + leftReserve, Math.min(m.x - pillOffset, centerX - (isPhone ? 24 : 36)))
+        : Math.min(safeRight - rightReserve, Math.max(m.x + pillOffset, centerX + (isPhone ? 24 : 36)));
 
       const item: PlacedMarker = {
         ...m,
         side: useLeft ? 'left' : 'right',
         pillX: targetX,
         pillY: Math.max(safeTop + 14, Math.min(safeBottom - 14, m.y)),
+        // On phone (< 640px), keep all bone labels crisp code-only (full name displays in Bottom Sheet)
+        compact: isPhone && m.kind === 'label',
       };
 
       if (useLeft) leftGroup.push(item);
       else rightGroup.push(item);
     }
 
-    // Iterative vertical anti-overlap relaxation per side
     const relaxGroup = (group: PlacedMarker[]) => {
       group.sort((a, b) => a.pillY - b.pillY);
-      const minGap = 31;
+      const minGap = isPhone ? 27 : 31;
 
       for (let pass = 0; pass < 4; pass++) {
         for (let i = 1; i < group.length; i++) {
@@ -97,11 +117,9 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
             curr.pillY += push;
           }
         }
-        // Clamp back into safe vertical bounds
         for (let i = 0; i < group.length; i++) {
           group[i].pillY = Math.max(safeTop + 14, Math.min(safeBottom - 14, group[i].pillY));
         }
-        // Second forward sweep to maintain order after top clamping
         for (let i = 1; i < group.length; i++) {
           if (group[i].pillY - group[i - 1].pillY < minGap) {
             group[i].pillY = Math.min(safeBottom - 14, group[i - 1].pillY + minGap);
@@ -114,13 +132,12 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
     relaxGroup(rightGroup);
 
     return [...leftGroup, ...rightGroup];
-  }, [markers, sidebarOpen, infoCardOpen]);
+  }, [markers, selectedId, sidebarOpen, infoCardOpen]);
 
   if (placed.length === 0) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
-      {/* Crisp SVG Leader Lines & Anchor Dots */}
       <svg className="h-full w-full">
         {placed.map((m) => {
           const isSelected = selectedId === m.relatedBoneId;
@@ -135,8 +152,7 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
                 ? 'rgba(148,163,184,0.55)'
                 : 'rgba(100,116,139,0.55)';
 
-          // Elbow connector from 3D anchor (x, y) to pill edge (pillX, pillY)
-          const elbowX = m.side === 'left' ? m.pillX + 14 : m.pillX - 14;
+          const elbowX = m.side === 'left' ? m.pillX + 10 : m.pillX - 10;
 
           return (
             <g key={`line-${m.id}`}>
@@ -150,7 +166,7 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
               <circle
                 cx={m.x}
                 cy={m.y}
-                r={isSelected ? 4 : isHotspot ? 3.5 : 2.8}
+                r={isSelected ? 4 : isHotspot ? 3.5 : 2.6}
                 fill={stroke}
               />
               {isSelected && (
@@ -169,7 +185,6 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
         })}
       </svg>
 
-      {/* Crisp Fixed-Size Callout Pills */}
       {placed.map((m) => {
         const isSelected = selectedId === m.relatedBoneId;
         const isHotspot = m.kind === 'hotspot';
@@ -185,7 +200,7 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
               transform:
                 m.side === 'left' ? 'translate(-100%, -50%)' : 'translate(0%, -50%)',
             }}
-            className={`pointer-events-auto absolute flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] font-medium shadow-sm backdrop-blur-md transition-all hover:scale-[1.04] whitespace-nowrap cursor-pointer ${
+            className={`pointer-events-auto absolute flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10.5px] font-medium shadow-sm backdrop-blur-md transition-all hover:scale-[1.04] active:scale-95 whitespace-nowrap cursor-pointer sm:gap-1.5 sm:px-2 sm:text-[11px] ${
               isHotspot
                 ? isDark
                   ? 'border-orange-400/55 bg-slate-900/88 text-orange-100 shadow-orange-500/15'
@@ -199,7 +214,7 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
           >
             {isHotspot && (
               <span
-                className={`h-2 w-2 rounded-full shrink-0 ${
+                className={`h-2 w-2 shrink-0 rounded-full ${
                   m.severity === 'primary' ? 'bg-orange-500' : 'bg-rose-500'
                 }`}
               />
@@ -219,7 +234,11 @@ export const ScreenOverlay: React.FC<ScreenOverlayProps> = ({
             >
               {m.code}
             </span>
-            <span>{m.title}</span>
+            {!m.compact && (
+              <span className={isHotspot ? 'max-w-[118px] truncate sm:max-w-none' : ''}>
+                {m.title}
+              </span>
+            )}
           </button>
         );
       })}

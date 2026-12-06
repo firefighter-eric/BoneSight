@@ -71,14 +71,35 @@ export const StructureSidebar: React.FC<StructureSidebarProps> = ({
 
   if (!open) return null;
 
+  const handlePickBone = (id: string) => {
+    onSelectBone(id);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onClose();
+    }
+  };
+
+  const handlePickMesh = (name: string) => {
+    onSelectMeshName(name);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onClose();
+    }
+  };
+
   return (
-    <aside
-      className={`fixed left-4 top-[68px] bottom-[106px] z-20 flex w-[264px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border shadow-xl backdrop-blur-2xl transition-all sm:left-5 ${
-        isDark
-          ? 'border-white/12 bg-slate-900/78 text-slate-100 shadow-black/40'
-          : 'border-slate-200/90 bg-white/84 text-slate-800 shadow-slate-900/8'
-      }`}
-    >
+    <>
+      {/* Mobile / iPad Portrait tap-outside backdrop */}
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
+      />
+
+      <aside
+        className={`fixed left-3 top-[calc(3.55rem+env(safe-area-inset-top))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex w-[272px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-2xl transition-all sm:left-4 sm:top-[calc(4.15rem+env(safe-area-inset-top))] lg:z-20 lg:left-5 lg:top-[68px] lg:bottom-[106px] lg:w-[264px] lg:shadow-xl ${
+          isDark
+            ? 'border-white/14 bg-slate-900/90 text-slate-100 shadow-black/50 lg:bg-slate-900/78'
+            : 'border-slate-200/90 bg-white/94 text-slate-800 shadow-slate-900/14 lg:bg-white/84'
+        }`}
+      >
       {/* Header & Search */}
       <div
         className={`border-b px-3.5 py-3 ${
@@ -137,7 +158,7 @@ export const StructureSidebar: React.FC<StructureSidebarProps> = ({
                 <button
                   key={name}
                   type="button"
-                  onClick={() => onSelectMeshName(name)}
+                  onClick={() => handlePickMesh(name)}
                   className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
                     active
                       ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/30'
@@ -213,7 +234,7 @@ export const StructureSidebar: React.FC<StructureSidebarProps> = ({
                             <button
                               key={item.id}
                               type="button"
-                              onClick={() => onSelectBone(item.id)}
+                              onClick={() => handlePickBone(item.id)}
                               title={`${item.nameZh} (${item.pinyin})`}
                               className={`flex flex-col items-center justify-center rounded-xl border py-2 text-center transition-all cursor-pointer ${
                                 active
@@ -243,7 +264,7 @@ export const StructureSidebar: React.FC<StructureSidebarProps> = ({
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => onSelectBone(item.id)}
+                            onClick={() => handlePickBone(item.id)}
                             className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition-all cursor-pointer ${
                               active
                                 ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/30'
@@ -277,6 +298,7 @@ export const StructureSidebar: React.FC<StructureSidebarProps> = ({
           </div>
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
